@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, afterEach, test } from 'node:test'
+import { MIGRATIONS } from '../server/utils/schema.ts'
 import { createStore, InputError, type Store } from '../server/utils/store.ts'
-import { findNext, plannedFor } from '../shared/utils/reading.ts'
+import { findNext, isFinished, plannedFor } from '../shared/utils/reading.ts'
 
 let store: Store
 beforeEach(() => {
@@ -48,14 +50,91 @@ test('記事は1箇所になり、http以外のURLは受け付けない', () => 
   assert.equal(map().sources.length, 1)
 })
 
-test('読書順を入れ替えられ、端では変わらない', () => {
+test('読書順は渡した本だけが入れ替わり、ほかの位置は変わらない', () => {
   store.setPurpose('目的')
-  const [, b, c] = [book('A'), book('B'), book('C')]
+  const [a, b, c] = [book('A'), book('B'), book('C')]
   const titles = () => map().sources.map((s) => s.title).join('')
-  store.moveSource(c, 'up')
-  assert.equal(titles(), 'ACB')
-  store.moveSource(b, 'down')
-  assert.equal(titles(), 'ACB')
+  store.reorderSources([c, a, b])
+  assert.equal(titles(), 'CAB')
+  store.reorderSources([b, c])
+  assert.equal(titles(), 'BAC')
+  assert.throws(() => store.reorderSources([a, 999]), InputError)
+  assert.equal(titles(), 'BAC')
+})
+
+test('削除すると一言ごと隠れ、戻すと元の位置に全部戻る', () => {
+  store.setPurpose('目的')
+  const a = book('A')
+  book('B')
+  store.addQuestion('問い')
+  const id = map().sources[0]!.sections[0]!.id
+  store.setLink(id, { role: 'question', questionId: map().questions[0]!.id })
+  store.recordReading(id, { text: '一言' })
+  const before = map()
+  store.setRemoved(a, true)
+  assert.deepEqual(map().sources.map((s) => s.title), ['B'])
+  assert.equal(map().questions[0]!.notes.length, 0)
+  assert.throws(() => store.setRead(id, true), InputError)
+  store.setRemoved(a, false)
+  assert.deepEqual(map(), before)
+})
+
+test('濃淡はまとめて付けられ、未定に戻せる。1つでも誤りがあれば何も変えない', () => {
+  store.setPurpose('目的')
+  book('A', ['1', '2', '3'])
+  const ids = map().sources[0]!.sections.map((s) => s.id)
+  const levels = () => map().sources[0]!.sections.map((s) => s.level)
+  store.setLevels(ids, 'later')
+  assert.deepEqual(levels(), ['later', 'later', 'later'])
+  assert.throws(() => store.setLevels([ids[0], 999], 'focus'), InputError)
+  assert.deepEqual(levels(), ['later', 'later', 'later'])
+  store.setLevels(ids.slice(1), null)
+  assert.deepEqual(levels(), ['later', null, null])
+  assert.equal(findNext(map()), null)
+})
+
+test('読む章を全部読み、判断の残りがなければ読み終わり', () => {
+  store.setPurpose('目的')
+  book('A', ['1', '2', '3'])
+  const source = () => map().sources[0]!
+  const [x, y, z] = source().sections.map((s) => s.id)
+  store.setLevels([x, y], 'skip')
+  store.setLevels([z], 'later')
+  store.setLevels([x], 'skim')
+  store.setRead(x!, true)
+  assert.equal(isFinished(source()), false)
+  store.setLevels([z], 'skip')
+  assert.equal(isFinished(source()), true)
+  store.setRead(x!, false)
+  assert.equal(isFinished(source()), false)
+})
+
+test('最初の版のデータベースは、写しを残して中身ごと移行する', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oakleaf-'))
+  try {
+    const path = join(dir, 'a.db')
+    const old = new DatabaseSync(path)
+    old.exec(MIGRATIONS[0]!)
+    old.exec(`INSERT INTO purposes VALUES (1, '目的', 't');
+      INSERT INTO questions VALUES (1, 1, '問い', 1, 't');
+      INSERT INTO sources VALUES (1, '物理本', 'A', NULL);
+      INSERT INTO sections VALUES (1, 1, 0, '1章');
+      INSERT INTO purpose_sources VALUES (1, 1, 0);
+      INSERT INTO readings VALUES (1, 1, 'focus', 'question', 1, 't');
+      INSERT INTO notes VALUES (1, 1, 1, '一言', 'p.1', 't');`)
+    old.close()
+    const migrated = createStore(path)
+    const result = migrated.getMap()!
+    assert.deepEqual(result.sources[0]!.sections[0], {
+      id: 1, heading: '1章', level: 'focus', link: { role: 'question', questionId: 1 }, readAt: 't',
+    })
+    assert.equal(result.questions[0]!.notes[0]!.text, '一言')
+    migrated.close()
+    createStore(path).close()
+    assert.equal(readdirSync(dir).filter((f) => f.includes('before-v')).length, 1)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 })
 
 test('濃淡と紐づけは別々に変えられ、互いを消さない', () => {
@@ -64,10 +143,10 @@ test('濃淡と紐づけは別々に変えられ、互いを消さない', () =>
   store.addQuestion('問い')
   const id = map().sources[0]!.sections[0]!.id
   const questionId = map().questions[0]!.id
-  store.setLevel(id, 'focus')
+  store.setLevels([id], 'focus')
   store.setLink(id, { role: 'question', questionId })
-  store.setLevel(id, 'skim')
-  store.setLevel(id, 'focus')
+  store.setLevels([id], 'skim')
+  store.setLevels([id], 'focus')
   const section = map().sources[0]!.sections[0]!
   assert.equal(section.level, 'focus')
   assert.deepEqual(section.link, { role: 'question', questionId })
@@ -82,11 +161,11 @@ test('次に読むのは、読書順で最初の未読の重点か流す章', ()
   book('B')
   assert.equal(findNext(map()), null)
   const [a, b] = map().sources
-  store.setLevel(a!.sections[0]!.id, 'skip')
-  store.setLevel(a!.sections[1]!.id, 'skim')
-  store.setLevel(b!.sections[0]!.id, 'focus')
+  store.setLevels([a!.sections[0]!.id], 'skip')
+  store.setLevels([a!.sections[1]!.id], 'skim')
+  store.setLevels([b!.sections[0]!.id], 'focus')
   assert.equal(findNext(map())!.section.id, a!.sections[1]!.id)
-  store.markRead(a!.sections[1]!.id)
+  store.setRead(a!.sections[1]!.id, true)
   assert.equal(findNext(map())!.section.id, b!.sections[0]!.id)
 })
 
@@ -96,7 +175,7 @@ test('記録すると、一言が参照付きで問いに残り、新しい問�
   store.addQuestion('問い')
   const id = map().sources[0]!.sections[0]!.id
   const questionId = map().questions[0]!.id
-  store.setLevel(id, 'focus')
+  store.setLevels([id], 'focus')
   store.setLink(id, { role: 'question', questionId })
   assert.equal(plannedFor(map(), questionId).length, 1)
 
@@ -115,7 +194,7 @@ test('土台の章は問いだけ残せる。失敗した記録は途中まで�
   store.setPurpose('目的')
   book('本')
   const id = map().sources[0]!.sections[0]!.id
-  store.setLevel(id, 'focus')
+  store.setLevels([id], 'focus')
   store.setLink(id, { role: 'base' })
   assert.throws(() => store.recordReading(id, { text: '一言', newQuestion: '残らない' }), InputError)
   assert.equal(map().questions.length, 0)

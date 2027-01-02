@@ -1,4 +1,7 @@
-export const SCHEMA = `
+/** 版ごとの変更。公開後の版は書き換えず、末尾に足す */
+export const MIGRATIONS = [
+  // 1: 最初の版。版番号を付ける前に作ったデータベースにもそのまま通る
+  `
 CREATE TABLE IF NOT EXISTS purposes (
   id INTEGER PRIMARY KEY,
   text TEXT NOT NULL,
@@ -56,4 +59,24 @@ CREATE TABLE IF NOT EXISTS notes (
   locator TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 ) STRICT;
-`
+`,
+  // 2: 「後で判断」、表紙、取り消せる削除
+  `
+ALTER TABLE sources ADD COLUMN thumbnail TEXT;
+ALTER TABLE purpose_sources ADD COLUMN removed_at TEXT;
+
+CREATE TABLE readings_new (
+  purpose_id INTEGER NOT NULL REFERENCES purposes(id),
+  section_id INTEGER NOT NULL REFERENCES sections(id),
+  level TEXT CHECK (level IN ('focus', 'skim', 'skip', 'later')),
+  role TEXT CHECK (role IN ('base', 'question')),
+  question_id INTEGER REFERENCES questions(id),
+  read_at TEXT,
+  PRIMARY KEY (purpose_id, section_id),
+  CHECK ((role IS 'question') = (question_id IS NOT NULL))
+) STRICT;
+INSERT INTO readings_new SELECT purpose_id, section_id, level, role, question_id, read_at FROM readings;
+DROP TABLE readings;
+ALTER TABLE readings_new RENAME TO readings;
+`,
+]

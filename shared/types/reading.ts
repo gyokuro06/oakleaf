@@ -1,4 +1,5 @@
-export type Level = 'focus' | 'skim' | 'skip'
+/** laterは「見たうえで、まだ決めない」。nullの未定とは分ける */
+export type Level = 'focus' | 'skim' | 'skip' | 'later'
 export type SourceKind = '物理本' | 'Kindle' | 'PDF' | '記事'
 
 /** 重点箇所を何のために読むか。土台は「問いを出せるようになる」ための箇所 */
@@ -18,6 +19,8 @@ export interface Source {
   kind: SourceKind
   title: string
   url: string | null
+  /** 表紙やサムネイルの画像URL */
+  thumbnail: string | null
   sections: Section[]
 }
 
@@ -48,6 +51,7 @@ export interface NewSource {
   kind: SourceKind
   title: string
   url?: string
+  thumbnail?: string
   headings?: string[]
 }
 
@@ -56,4 +60,11 @@ export interface ReadingRecord {
   answerable?: boolean
   newQuestion?: string
   locator?: string
+}
+
+/** リンク先のページから読み取れたもの。取れなかった項目は空 */
+export interface LinkPreview {
+  title: string
+  thumbnail: string | null
+  headings: string[]
 }

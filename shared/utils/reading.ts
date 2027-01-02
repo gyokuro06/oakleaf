@@ -26,3 +26,16 @@ export function plannedFor(map: ReadingMap, questionId: number): { source: Sourc
       .map((section) => ({ source, section })),
   )
 }
+
+/** 読む章をすべて読み終え、判断の残りもない */
+export function isFinished(source: Source): boolean {
+  return (
+    source.sections.some((s) => s.readAt) &&
+    source.sections.every((s) => s.readAt || s.level === 'skip')
+  )
+}
+
+/** 最後に読んだ日時 */
+export function finishedAt(source: Source): string {
+  return source.sections.reduce((latest, s) => (s.readAt && s.readAt > latest ? s.readAt : latest), '')
+}

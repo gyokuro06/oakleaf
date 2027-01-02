@@ -7,13 +7,13 @@ import type {
   ReadingRecord,
   SourceKind,
 } from '../../shared/types/reading'
-import { SCHEMA } from './schema.ts'
+import { MIGRATIONS } from './schema.ts'
 
 /** 入力の誤り。メッセージはそのまま画面に出す */
 export class InputError extends Error {}
 
 const KINDS: SourceKind[] = ['物理本', 'Kindle', 'PDF', '記事']
-const LEVELS: Level[] = ['focus', 'skim', 'skip']
+const LEVELS: Level[] = ['focus', 'skim', 'skip', 'later']
 
 function required(value: unknown, message: string): string {
   const text = typeof value === 'string' ? value.trim() : ''
@@ -25,12 +25,39 @@ function optional(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function articleUrl(value: unknown): string {
+export function webUrl(value: unknown): string {
   const text = required(value, 'URLを入れてください。')
   if (!/^https?:\/\//i.test(text) || !URL.canParse(text)) {
     throw new InputError('URLはhttp://かhttps://で始まる形で入れてください。')
   }
   return text
+}
+
+function idList(value: unknown): number[] {
+  if (!Array.isArray(value) || !value.length || !value.every(Number.isInteger)) {
+    throw new InputError('対象を選んでください。')
+  }
+  return [...new Set(value as number[])]
+}
+
+/** 古い版のデータベースを最新にする。中身があるときは、先に写しを残す */
+function migrate(db: DatabaseSync, path: string) {
+  const version = Number(db.prepare('PRAGMA user_version').get()!.user_version)
+  if (version >= MIGRATIONS.length) return
+  const existing = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table'").get()
+  if (existing && path !== ':memory:') {
+    const backup = `${path.replace(/\.db$/, '')}.before-v${MIGRATIONS.length}.${Date.now()}.db`
+    db.prepare('VACUUM INTO ?').run(backup)
+  }
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    for (const sql of MIGRATIONS.slice(version)) db.exec(sql)
+    db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 
 export type Store = ReturnType<typeof createStore>
@@ -39,7 +66,7 @@ export type Store = ReturnType<typeof createStore>
 export function createStore(path: string) {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;')
-  db.exec(SCHEMA)
+  migrate(db, path)
 
   const now = () => new Date().toISOString()
 
@@ -71,7 +98,7 @@ export function createStore(path: string) {
     const row = db
       .prepare(
         `SELECT 1 FROM sections s JOIN purpose_sources ps ON ps.source_id = s.source_id
-         WHERE s.id = ? AND ps.purpose_id = ?`,
+         WHERE s.id = ? AND ps.purpose_id = ? AND ps.removed_at IS NULL`,
       )
       .get(sectionId, purpose)
     if (!row) throw new InputError('その章は見つかりません。')
@@ -92,11 +119,11 @@ export function createStore(path: string) {
     )
   }
 
-  function markRead(purpose: number, sectionId: number) {
+  function markRead(purpose: number, sectionId: number, readAt: string | null) {
     db.prepare(
       `INSERT INTO readings (purpose_id, section_id, read_at) VALUES (?, ?, ?)
        ON CONFLICT DO UPDATE SET read_at = excluded.read_at`,
-    ).run(purpose, sectionId, now())
+    ).run(purpose, sectionId, readAt)
   }
 
   return {
@@ -124,7 +151,8 @@ export function createStore(path: string) {
            JOIN questions q ON q.id = n.question_id
            JOIN sections s ON s.id = n.section_id
            JOIN sources src ON src.id = s.source_id
-           WHERE q.purpose_id = ? ORDER BY n.id`,
+           JOIN purpose_sources ps ON ps.source_id = src.id AND ps.purpose_id = q.purpose_id
+           WHERE q.purpose_id = ? AND ps.removed_at IS NULL ORDER BY n.id`,
         )
         .all(purpose.id)
       for (const n of notes) {
@@ -139,9 +167,9 @@ export function createStore(path: string) {
 
       const sources: ReadingMap['sources'] = db
         .prepare(
-          `SELECT src.id, src.kind, src.title, src.url
+          `SELECT src.id, src.kind, src.title, src.url, src.thumbnail
            FROM sources src JOIN purpose_sources ps ON ps.source_id = src.id
-           WHERE ps.purpose_id = ? ORDER BY ps.position`,
+           WHERE ps.purpose_id = ? AND ps.removed_at IS NULL ORDER BY ps.position`,
         )
         .all(purpose.id)
         .map((s) => ({
@@ -149,6 +177,7 @@ export function createStore(path: string) {
           kind: s.kind as SourceKind,
           title: String(s.title),
           url: s.url === null ? null : String(s.url),
+          thumbnail: s.thumbnail === null ? null : String(s.thumbnail),
           sections: [],
         }))
       const sourceById = new Map(sources.map((s) => [s.id, s]))
@@ -191,7 +220,8 @@ export function createStore(path: string) {
       if (!KINDS.includes(input.kind)) throw new InputError('種類を選んでください。')
       const title = required(input.title, 'タイトルを入れてください。')
       const isArticle = input.kind === '記事'
-      const url = isArticle ? articleUrl(input.url) : null
+      const url = isArticle || optional(input.url) ? webUrl(input.url) : null
+      const thumbnail = optional(input.thumbnail) ? webUrl(input.thumbnail) : null
       // 記事は1本を1箇所として扱う
       const headings = isArticle
         ? ['記事全体']
@@ -200,8 +230,8 @@ export function createStore(path: string) {
 
       return transaction(() => {
         const sourceId = Number(
-          db.prepare('INSERT INTO sources (kind, title, url) VALUES (?, ?, ?)').run(input.kind, title, url)
-            .lastInsertRowid,
+          db.prepare('INSERT INTO sources (kind, title, url, thumbnail) VALUES (?, ?, ?, ?)')
+            .run(input.kind, title, url, thumbnail).lastInsertRowid,
         )
         const insert = db.prepare('INSERT INTO sections (source_id, position, heading) VALUES (?, ?, ?)')
         headings.forEach((heading, i) => insert.run(sourceId, i, heading))
@@ -213,55 +243,75 @@ export function createStore(path: string) {
       })
     },
 
-    /** 隣と入れ替える。端ではなにもしない */
-    moveSource(sourceId: number, direction: unknown) {
-      if (direction !== 'up' && direction !== 'down') throw new InputError('移動の向きが正しくありません。')
+    /** 渡された本だけを、その並びに入れ替える。ほかの本の位置は変えない */
+    reorderSources(ids: unknown) {
       const purpose = purposeId()
+      const wanted = idList(ids)
       transaction(() => {
         const order = db
           .prepare('SELECT source_id FROM purpose_sources WHERE purpose_id = ? ORDER BY position')
           .all(purpose)
           .map((r) => Number(r.source_id))
-        const from = order.indexOf(sourceId)
-        if (from < 0) throw new InputError('その本や記事は見つかりません。')
-        const to = from + (direction === 'up' ? -1 : 1)
-        if (to < 0 || to >= order.length) return
-        order.splice(to, 0, ...order.splice(from, 1))
+        if (wanted.some((id) => !order.includes(id))) throw new InputError('その本や記事は見つかりません。')
+        const queue = [...wanted]
         const update = db.prepare(
           'UPDATE purpose_sources SET position = ? WHERE purpose_id = ? AND source_id = ?',
         )
-        order.forEach((id, i) => update.run(i, purpose, id))
+        order.forEach((id, i) => update.run(i, purpose, wanted.includes(id) ? queue.shift()! : id))
       })
     },
 
-    setLevel(sectionId: number, level: unknown) {
-      if (!LEVELS.includes(level as Level)) throw new InputError('濃淡を選んでください。')
-      const purpose = purposeId()
-      assertSection(purpose, sectionId)
-      db.prepare(
-        `INSERT INTO readings (purpose_id, section_id, level) VALUES (?, ?, ?)
-         ON CONFLICT DO UPDATE SET level = excluded.level`,
-      ).run(purpose, sectionId, level as Level)
+    /** 行は消さずに隠すだけなので、いつでも戻せる */
+    setRemoved(sourceId: number, removed: boolean) {
+      const { changes } = db
+        .prepare('UPDATE purpose_sources SET removed_at = ? WHERE purpose_id = ? AND source_id = ?')
+        .run(removed ? now() : null, purposeId(), sourceId)
+      if (!changes) throw new InputError('その本や記事は見つかりません。')
     },
 
-    setLink(sectionId: number, link: Link) {
+    setCover(sourceId: number, url: unknown, thumbnail: string) {
+      const { changes } = db
+        .prepare('UPDATE sources SET url = ?, thumbnail = ? WHERE id = ?')
+        .run(webUrl(url), webUrl(thumbnail), sourceId)
+      if (!changes) throw new InputError('その本や記事は見つかりません。')
+    },
+
+    /** nullを渡すと未定に戻す */
+    setLevels(sectionIds: unknown, level: unknown) {
+      if (level !== null && !LEVELS.includes(level as Level)) throw new InputError('濃淡を選んでください。')
+      const purpose = purposeId()
+      const ids = idList(sectionIds)
+      transaction(() => {
+        const upsert = db.prepare(
+          `INSERT INTO readings (purpose_id, section_id, level) VALUES (?, ?, ?)
+           ON CONFLICT DO UPDATE SET level = excluded.level`,
+        )
+        for (const id of ids) {
+          assertSection(purpose, id)
+          upsert.run(purpose, id, level as Level | null)
+        }
+      })
+    },
+
+    /** nullを渡すと紐づけを外す */
+    setLink(sectionId: number, link: Link | null) {
       const purpose = purposeId()
       assertSection(purpose, sectionId)
-      if (link?.role !== 'base' && link?.role !== 'question') {
+      if (link !== null && link?.role !== 'base' && link?.role !== 'question') {
         throw new InputError('何のために読むかを選んでください。')
       }
-      const questionId = link.role === 'question' ? Number(link.questionId) : null
+      const questionId = link?.role === 'question' ? Number(link.questionId) : null
       if (questionId !== null) assertQuestion(purpose, questionId)
       db.prepare(
         `INSERT INTO readings (purpose_id, section_id, role, question_id) VALUES (?, ?, ?, ?)
          ON CONFLICT DO UPDATE SET role = excluded.role, question_id = excluded.question_id`,
-      ).run(purpose, sectionId, link.role, questionId)
+      ).run(purpose, sectionId, link?.role ?? null, questionId)
     },
 
-    markRead(sectionId: number) {
+    setRead(sectionId: number, read: unknown) {
       const purpose = purposeId()
       assertSection(purpose, sectionId)
-      markRead(purpose, sectionId)
+      markRead(purpose, sectionId, read === true ? now() : null)
     },
 
     /** 読了にし、紐づく問いへの一言と、新しく浮かんだ問いを残す */
@@ -296,7 +346,7 @@ export function createStore(path: string) {
           }
         }
         if (newQuestion) insertQuestion(purpose, newQuestion)
-        markRead(purpose, sectionId)
+        markRead(purpose, sectionId, now())
       })
     },
 
