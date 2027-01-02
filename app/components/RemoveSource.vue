@@ -9,7 +9,10 @@ const confirming = ref(false)
 const losses = computed(() => {
   const read = source.sections.filter((s) => s.readAt).length
   const notes = map.value ? noteCount(map.value, source) : 0
-  return [read && `読了の記録${read}章分`, notes && `一言${notes}件`].filter(Boolean).join('と')
+  const entries = source.sections.flatMap((s) => s.entries).length
+  return [read && `読了の記録${read}章分`, notes && `一言${notes}件`, entries && `メモやToDo${entries}件`]
+    .filter(Boolean)
+    .join('、')
 })
 
 async function remove() {

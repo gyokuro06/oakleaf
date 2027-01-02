@@ -3,10 +3,13 @@ import type { SourceKind } from '#shared/types/reading'
 
 const { send, preview, error } = useReadingMap()
 const kinds: SourceKind[] = ['物理本', 'Kindle', 'PDF', '記事']
-const kind = ref<SourceKind>('物理本')
-const title = ref('')
+// 「後で読む」から来たときは、書き留めた題名とURLを入れておく
+const { query } = useRoute()
+const given = (value: unknown) => (typeof value === 'string' ? value : '')
+const kind = ref<SourceKind>(query.url ? '記事' : '物理本')
+const title = ref(given(query.title))
 const toc = ref('')
-const url = ref('')
+const url = ref(given(query.url))
 const thumbnail = ref('')
 const fetching = ref(false)
 const found = ref('')

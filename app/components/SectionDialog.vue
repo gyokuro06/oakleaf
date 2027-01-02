@@ -40,41 +40,46 @@ async function toggleRead() {
 
 <template>
   <AppDialog :label="section.heading" @close="emit('close')">
-    <form class="body" @submit.prevent="record">
+    <div class="body">
       <div>
         <h2>{{ section.heading }}</h2>
         <NuxtLink :to="`/sources/${source.id}`" @click="emit('close')">{{ source.title }}の章一覧へ</NuxtLink>
       </div>
+      <NoticeMessage />
       <ChoiceGroup
         v-model="level"
         label="濃淡"
         :options="LEVELS.map((value) => ({ value, label: LEVEL_LABELS[value] }))"
       />
-      <template v-if="section.level === 'focus'">
-        <LinkPicker :section="section" />
-        <div v-if="question" class="answer">
-          <TextField v-model="draft.text" :label="question.text" :rows="3" placeholder="今の自分の言葉で、一言だけ" />
-          <TextField v-model="draft.locator" label="ページや位置（任意）" placeholder="例: p.42、位置No.1203" />
-          <ChoiceGroup
-            v-model="answerable"
-            label="この問いに答えられるか"
-            :options="[
-              { value: false, label: 'まだ途中' },
-              { value: true, label: '答えられる' },
-            ]"
+      <SectionEntries :section="section" />
+      <form v-if="section.level === 'focus' || section.level === 'skim' || section.readAt" class="finish" @submit.prevent="record">
+        <h3>読み終えたら</h3>
+        <template v-if="section.level === 'focus'">
+          <LinkPicker :section="section" />
+          <div v-if="question" class="answer">
+            <TextField v-model="draft.text" :label="question.text" :rows="3" placeholder="今の自分の言葉で、一言だけ" />
+            <TextField v-model="draft.locator" label="ページや位置（任意）" placeholder="例: p.42、位置No.1203" />
+            <ChoiceGroup
+              v-model="answerable"
+              label="この問いに答えられるか"
+              :options="[
+                { value: false, label: 'まだ途中' },
+                { value: true, label: '答えられる' },
+              ]"
+            />
+          </div>
+          <TextField
+            v-model="draft.newQuestion"
+            label="新しく浮かんだ問い（任意）"
+            placeholder="例: 正規化しすぎると何が困る？"
           />
-        </div>
-        <TextField
-          v-model="draft.newQuestion"
-          label="新しく浮かんだ問い（任意）"
-          placeholder="例: 正規化しすぎると何が困る？"
-        />
-        <AppButton variant="accent" type="submit">{{ section.readAt ? 'もう一度記録する' : '記録して読了にする' }}</AppButton>
-      </template>
-      <AppButton v-if="section.readAt || section.level === 'skim'" @click="toggleRead">
-        {{ section.readAt ? '未読に戻す' : '読んだ' }}
-      </AppButton>
-    </form>
+          <AppButton variant="accent" type="submit">{{ section.readAt ? 'もう一度記録する' : '記録して読了にする' }}</AppButton>
+        </template>
+        <AppButton v-if="section.readAt || section.level === 'skim'" @click="toggleRead">
+          {{ section.readAt ? '未読に戻す' : '読んだ' }}
+        </AppButton>
+      </form>
+    </div>
   </AppDialog>
 </template>
 
@@ -82,6 +87,17 @@ async function toggleRead() {
 .body {
   display: grid;
   gap: var(--space-5);
+}
+
+.finish {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-strong);
+}
+
+h3 {
+  font-size: var(--text-lg);
 }
 
 h2 {

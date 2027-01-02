@@ -4,7 +4,13 @@ const route = useRoute()
 const editing = ref(false)
 
 const answerable = computed(() => map.value?.questions.filter((q) => q.answerable).length ?? 0)
-const onQuestions = computed(() => route.path === '/questions')
+const pages = [
+  { to: '/', label: '読書順' },
+  { to: '/questions', label: '問い' },
+  { to: '/notes', label: 'メモ' },
+]
+// 本の画面は読書順の続きとして扱う
+const current = computed(() => pages.find((p) => p.to === route.path) ?? pages[0])
 </script>
 
 <template>
@@ -13,8 +19,9 @@ const onQuestions = computed(() => route.path === '/questions')
       <div class="row">
         <span class="brand">oakleaf</span>
         <nav v-if="map" aria-label="画面" class="nav">
-          <NuxtLink to="/" :class="{ on: !onQuestions }">読書順</NuxtLink>
-          <NuxtLink to="/questions" :class="{ on: onQuestions }">問い</NuxtLink>
+          <NuxtLink v-for="page in pages" :key="page.to" :to="page.to" :class="{ on: page === current }">
+            {{ page.label }}
+          </NuxtLink>
         </nav>
       </div>
       <PurposeForm v-if="map && editing" @saved="editing = false" />

@@ -5,6 +5,11 @@ export function useSectionActions() {
   const { send, notice } = useReadingMap()
   const openId = useState<number | null>('open-section', () => null)
 
+  function open(section: Section) {
+    notice.value = null
+    openId.value = section.id
+  }
+
   async function setRead(section: Section, read: boolean) {
     const response = await send(`/api/sections/${section.id}/read`, 'PUT', { read })
     if (response) {
@@ -18,14 +23,12 @@ export function useSectionActions() {
 
   return {
     openId,
-    open: (section: Section) => {
-      openId.value = section.id
-    },
+    open,
     setRead,
     /** 流す章はその場で切り替え、ほかは選んだり書いたりできるよう開く */
     press: (section: Section) => {
       if (section.level === 'skim') return setRead(section, !section.readAt)
-      openId.value = section.id
+      open(section)
     },
     setLevel: (section: Section, level: Level | null) =>
       send('/api/levels', 'PUT', { ids: [section.id], level }),

@@ -11,7 +11,11 @@ const level = computed<Level | null>({
   set: (value) => setLevel(section, value),
 })
 const readable = computed(() => section.readAt || section.level === 'focus' || section.level === 'skim')
-const link = computed(() => (map.value && section.level === 'focus' ? linkLabel(map.value, section) : ''))
+const details = computed(() =>
+  [map.value && section.level === 'focus' && linkLabel(map.value, section), entrySummary(section)]
+    .filter(Boolean)
+    .join('　'),
+)
 </script>
 
 <template>
@@ -27,7 +31,7 @@ const link = computed(() => (map.value && section.level === 'focus' ? linkLabel(
     </button>
     <div class="name">
       <button type="button" class="heading" @click="open(section)">{{ section.heading }}</button>
-      <div v-if="link" class="link">{{ link }}</div>
+      <div v-if="details" class="details">{{ details }}</div>
     </div>
     <ChoiceGroup
       v-model="level"
@@ -89,7 +93,7 @@ const link = computed(() => (map.value && section.level === 'focus' ? linkLabel(
   text-align: left;
 }
 
-.link {
+.details {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }

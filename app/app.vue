@@ -25,10 +25,7 @@ await load()
     <AppHeader />
     <main class="main">
       <p v-if="error" role="alert" class="message error">{{ error }}</p>
-      <p v-if="notice" role="status" class="message notice">
-        {{ notice.text }}
-        <button v-if="notice.undo" type="button" @click="notice.undo()">元に戻す</button>
-      </p>
+      <NoticeMessage class="message" />
 
       <AppButton v-if="!loaded" @click="load">もう一度読み込む</AppButton>
       <PurposeForm v-else-if="!map" />
@@ -66,20 +63,5 @@ await load()
   border: 1px solid var(--color-accent);
   background: var(--color-surface-accent);
   color: var(--color-accent-text);
-}
-
-.notice {
-  background: var(--color-surface-tint);
-}
-
-.notice button {
-  min-height: 2rem;
-  margin-left: var(--space-3);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-primary);
-  font-weight: 700;
-  text-decoration: underline;
 }
 </style>

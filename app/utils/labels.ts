@@ -1,4 +1,4 @@
-import type { Level, ReadingMap, Section } from '#shared/types/reading'
+import type { EntryKind, Level, ReadingMap, Section } from '#shared/types/reading'
 
 export const LEVELS: Level[] = ['focus', 'skim', 'skip', 'later']
 
@@ -8,6 +8,24 @@ export const LEVEL_LABELS: Record<Level | 'none', string> = {
   skip: '読まない',
   later: '後で判断',
   none: '未定',
+}
+
+export const ENTRY_KINDS: EntryKind[] = ['memo', 'todo', 'material']
+
+export const ENTRY_LABELS: Record<EntryKind, string> = {
+  memo: 'メモ',
+  todo: 'ToDo',
+  material: '後で読む',
+}
+
+/** 章に残っている書き留めの数。済んだものは数えない */
+export function entrySummary({ entries }: Section): string {
+  return ENTRY_KINDS.map((kind) => {
+    const count = entries.filter((e) => e.kind === kind && !e.done).length
+    return count && `${ENTRY_LABELS[kind]}${count}`
+  })
+    .filter(Boolean)
+    .join('・')
 }
 
 export const BASE_LINK_LABEL = '土台: 問いを出せるようになる'

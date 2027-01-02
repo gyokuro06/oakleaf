@@ -3,7 +3,7 @@ import type { ReadingMap, Section, Source } from '#shared/types/reading'
 
 /** 次に読む1箇所と、それを読む理由 */
 const { section } = defineProps<{ map: ReadingMap; source: Source; section: Section }>()
-const { press } = useSectionActions()
+const { open, press } = useSectionActions()
 </script>
 
 <template>
@@ -17,7 +17,10 @@ const { press } = useSectionActions()
         {{ section.level === 'skim' ? '流し読みで十分' : linkLabel(map, section) || '重点的に読む' }}
       </div>
     </div>
-    <AppButton variant="accent" class="done" @click="press(section)">読んだ</AppButton>
+    <div class="actions">
+      <AppButton @click="open(section)">メモ</AppButton>
+      <AppButton variant="accent" class="done" @click="press(section)">読んだ</AppButton>
+    </div>
   </section>
 </template>
 
@@ -52,10 +55,16 @@ a {
   color: inherit;
 }
 
-.done {
+.actions {
+  display: flex;
   /* 横に並べる幅がなければ、1段使って大きく出す */
-  flex: 1 0 clamp(6rem, (30rem - 100%) * 999, 100%);
-  max-width: max(8rem, (30rem - 100%) * 999);
+  flex: 1 0 clamp(13rem, (30rem - 100%) * 999, 100%);
+  gap: var(--space-2);
+  max-width: max(14rem, (30rem - 100%) * 999);
+}
+
+.done {
+  flex: 1;
 }
 
 .reason {
