@@ -2,5 +2,6 @@ import type { Link } from '#shared/types/reading'
 
 // 中身の検証はstoreで行う
 export default defineMapHandler(async (store, event) => {
-  store.setLink(idParam(event), (await readInput(event)) as unknown as Link)
+  const { link } = await readInput(event)
+  store.setLink(idParam(event), (link ?? null) as Link | null)
 })
