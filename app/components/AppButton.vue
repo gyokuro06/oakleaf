@@ -49,6 +49,10 @@ const { variant = 'outline', to } = defineProps<{
   color: var(--color-primary);
 }
 
+.button:disabled {
+  opacity: 0.5;
+}
+
 @media (hover: hover) {
   .button:hover {
     text-decoration: underline;

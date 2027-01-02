@@ -42,6 +42,10 @@ li {
   border-color: var(--color-level-skip-border);
 }
 
+.later {
+  background: var(--color-level-later);
+}
+
 .none {
   border: 2px dashed var(--color-level-none-border);
 }

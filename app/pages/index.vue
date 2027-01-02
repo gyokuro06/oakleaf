@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const { map } = useReadingMap()
 const next = computed(() => (map.value ? findNext(map.value) : null))
+const reading = computed(() => map.value?.sources.filter((s) => !isFinished(s)) ?? [])
+const finished = computed(() => map.value?.sources.filter(isFinished) ?? [])
 </script>
 
 <template>
@@ -11,22 +13,17 @@ const next = computed(() => (map.value ? findNext(map.value) : null))
         <h2>読書順</h2>
         <LevelLegend />
       </div>
-      <p v-if="!map.sources.length" class="empty">
-        読む本や記事を、やさしいものから順に追加してください。順番は後から変えられます。
+      <p v-if="!reading.length" class="empty">
+        {{
+          finished.length
+            ? '並べた本はすべて読み終えました。次に読みたいものがあれば追加してください。'
+            : '読む本や記事を、やさしいものから順に追加してください。順番は後から変えられます。'
+        }}
       </p>
-      <ol>
-        <SourceRow
-          v-for="(source, i) in map.sources"
-          :key="source.id"
-          :source="source"
-          :no="i + 1"
-          :first="i === 0"
-          :last="i === map.sources.length - 1"
-          :current-id="next?.section.id ?? null"
-        />
-      </ol>
+      <SourceList :sources="reading" :current-id="next?.section.id ?? null" />
       <AppButton to="/sources/new" class="add">本や記事を追加</AppButton>
     </section>
+    <FinishedShelf v-if="finished.length" :map="map" :sources="finished" />
   </div>
 </template>
 
@@ -34,6 +31,10 @@ const next = computed(() => (map.value ? findNext(map.value) : null))
 .page {
   display: grid;
   gap: var(--space-8);
+}
+
+.page > * {
+  min-width: 0;
 }
 
 .head {
@@ -50,12 +51,6 @@ h2 {
 
 .empty {
   margin-top: var(--space-4);
-}
-
-ol {
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .add {

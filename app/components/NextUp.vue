@@ -2,18 +2,22 @@
 import type { ReadingMap, Section, Source } from '#shared/types/reading'
 
 /** 次に読む1箇所と、それを読む理由 */
-defineProps<{ map: ReadingMap; source: Source; section: Section }>()
+const { section } = defineProps<{ map: ReadingMap; source: Source; section: Section }>()
+const { press } = useSectionActions()
 </script>
 
 <template>
   <section class="next">
+    <BookCover :source="source" />
     <div class="text">
       <div class="caption">次に読む</div>
       <h2>{{ section.heading }}</h2>
-      <div>{{ source.title }}（{{ source.kind }}）</div>
-      <div class="reason">{{ section.level === 'focus' ? linkLabel(map, section) : '流し読みで十分' }}</div>
+      <NuxtLink :to="`/sources/${source.id}`">{{ source.title }}</NuxtLink>
+      <div class="reason">
+        {{ section.level === 'skim' ? '流し読みで十分' : linkLabel(map, section) || '重点的に読む' }}
+      </div>
     </div>
-    <ReadButton :section="section" variant="accent" />
+    <AppButton variant="accent" @click="press(section)">読んだ</AppButton>
   </section>
 </template>
 
@@ -22,15 +26,14 @@ defineProps<{ map: ReadingMap; source: Source; section: Section }>()
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-8);
-  padding: var(--space-5) var(--space-6);
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-surface-accent);
 }
 
 .text {
-  flex: 1 1 18rem;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
@@ -43,6 +46,10 @@ defineProps<{ map: ReadingMap; source: Source; section: Section }>()
 h2 {
   font-size: var(--text-2xl);
   line-height: 1.35;
+}
+
+a {
+  color: inherit;
 }
 
 .reason {

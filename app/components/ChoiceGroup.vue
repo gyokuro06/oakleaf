@@ -27,14 +27,20 @@ const model = defineModel<T | null>({ required: true })
 }
 
 button {
-  flex: 1 1 5.5rem;
+  flex: 1 1 4.75rem;
   min-height: var(--size-tap);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* 4つのときは横1列、入りきらない幅では2列ずつにそろえる */
+.group:has(> :nth-child(4):last-child) button {
+  flex-basis: clamp(25% - var(--space-1), (20rem - 100%) * 999, 50% - var(--space-1));
+  font-size: var(--text-sm);
 }
 
 button[aria-pressed='true'] {
@@ -52,6 +58,11 @@ button[aria-pressed='true'][data-value='skim'] {
 
 button[aria-pressed='true'][data-value='skip'] {
   background: var(--color-level-skip);
+  color: var(--color-text);
+}
+
+button[aria-pressed='true'][data-value='later'] {
+  background: var(--color-level-later);
   color: var(--color-text);
 }
 </style>
