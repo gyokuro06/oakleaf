@@ -18,6 +18,7 @@ const options = LEVELS.map((value) => ({ value, label: LEVEL_LABELS[value] }))
     <div class="controls">
       <ChoiceGroup v-model="level" :label="`${section.heading}の濃淡`" :options="options" />
       <LinkPicker v-if="section.level === 'focus'" :section="section" />
+      <ReadButton v-if="section.level === 'focus' || section.level === 'skim'" :section="section" class="read" />
     </div>
   </li>
 </template>
@@ -44,5 +45,9 @@ h3 {
   align-content: start;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.read {
+  justify-self: start;
 }
 </style>

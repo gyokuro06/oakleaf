@@ -5,6 +5,7 @@ const next = computed(() => (map.value ? findNext(map.value) : null))
 
 <template>
   <div v-if="map" class="page">
+    <NextUp v-if="next" :map="map" :source="next.source" :section="next.section" />
     <section>
       <div class="head">
         <h2>読書順</h2>
