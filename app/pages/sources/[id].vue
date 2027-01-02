@@ -2,6 +2,7 @@
 const { map } = useReadingMap()
 const route = useRoute()
 const source = computed(() => map.value?.sources.find((s) => s.id === Number(route.params.id)))
+const entryCount = computed(() => source.value?.sections.flatMap((s) => s.entries).length ?? 0)
 </script>
 
 <template>
@@ -18,6 +19,9 @@ const source = computed(() => map.value?.sources.find((s) => s.id === Number(rou
             <template v-if="isFinished(source)">・読了</template>
             <a v-if="source.url" :href="source.url" target="_blank" rel="noreferrer">リンクを開く</a>
           </p>
+          <NuxtLink v-if="entryCount" :to="`/notes#book-${source.id}`" class="notes">
+            この本のメモやToDo {{ entryCount }}件
+          </NuxtLink>
           <CoverForm v-if="!source.thumbnail" :key="source.id" :source="source" />
         </div>
       </div>
@@ -54,6 +58,11 @@ h2 {
 .meta a {
   margin-left: var(--space-2);
   color: var(--color-primary);
+}
+
+.notes {
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 .strip {
