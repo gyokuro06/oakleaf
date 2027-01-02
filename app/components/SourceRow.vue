@@ -41,6 +41,7 @@ const move = (direction: 'up' | 'down') => send(`/api/sources/${source.id}/move`
       <ul v-if="map && focused.length">
         <li v-for="s in focused" :key="s.id"><b>{{ s.heading }}</b>　{{ linkLabel(map, s) }}</li>
       </ul>
+      <AppButton :to="`/sources/${source.id}`">{{ undecided ? '濃淡を付ける' : '濃淡を見直す' }}</AppButton>
     </div>
   </li>
 </template>

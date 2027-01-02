@@ -16,7 +16,7 @@ async function add() {
     url: url.value,
     headings: headings.value,
   })
-  if (response) await navigateTo('/')
+  if (response) await navigateTo(`/sources/${response.id}`)
 }
 </script>
 
