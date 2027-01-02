@@ -50,4 +50,15 @@ span {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
 }
+
+@media (max-width: 40rem) {
+  .cover {
+    width: 3rem;
+  }
+
+  span {
+    margin: var(--space-1);
+    -webkit-line-clamp: 4;
+  }
+}
 </style>

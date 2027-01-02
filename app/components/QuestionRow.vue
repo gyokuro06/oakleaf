@@ -74,4 +74,11 @@ h3 {
   font-size: var(--text-sm);
   font-weight: 500;
 }
+
+@media (max-width: 40rem) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
 </style>

@@ -91,4 +91,14 @@ const describe = (s: Section) => `${s.heading}（${LEVEL_LABELS[s.level ?? 'none
     filter: brightness(0.9);
   }
 }
+
+@media (max-width: 40rem) {
+  .strip {
+    grid-template-columns: repeat(auto-fit, minmax(1.75rem, 1fr));
+  }
+
+  .cell {
+    height: 1.75rem;
+  }
+}
 </style>

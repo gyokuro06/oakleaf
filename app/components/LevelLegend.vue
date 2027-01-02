@@ -49,4 +49,19 @@ li {
 .none {
   border: 2px dashed var(--color-level-none-border);
 }
+
+@media (max-width: 40rem) {
+  .legend {
+    gap: var(--space-1) var(--space-2);
+  }
+
+  li {
+    gap: var(--space-1);
+  }
+
+  .swatch {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
 </style>

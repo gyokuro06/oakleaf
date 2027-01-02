@@ -44,6 +44,7 @@ select {
   background: var(--color-surface);
   color: inherit;
   font: inherit;
+  font-size: var(--text-input);
   font-weight: 400;
 }
 </style>

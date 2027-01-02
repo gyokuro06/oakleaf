@@ -90,4 +90,18 @@ a:hover b {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+@media (max-width: 40rem) {
+  ul {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+
+  .stand .cover {
+    width: 4.5rem;
+  }
+
+  .badge {
+    padding: 0 var(--space-2);
+  }
+}
 </style>

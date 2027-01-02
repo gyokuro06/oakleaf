@@ -113,4 +113,24 @@ const link = computed(() => (map.value && section.level === 'focus' ? linkLabel(
     text-decoration: underline;
   }
 }
+
+@media (max-width: 40rem) {
+  .check {
+    grid-row: 1 / span 2;
+    height: 100%;
+  }
+
+  .check span {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .heading {
+    min-height: 1.75rem;
+  }
+
+  .levels {
+    grid-column: 2;
+  }
+}
 </style>

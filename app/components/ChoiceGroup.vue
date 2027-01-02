@@ -39,7 +39,7 @@ button {
 
 /* 4つのときは横1列、入りきらない幅では2列ずつにそろえる */
 .group:has(> :nth-child(4):last-child) button {
-  flex-basis: clamp(25% - var(--space-1), (20rem - 100%) * 999, 50% - var(--space-1));
+  flex-basis: clamp(25% - var(--space-1), (15rem - 100%) * 999, 50% - var(--space-1));
   font-size: var(--text-sm);
 }
 
@@ -64,5 +64,14 @@ button[aria-pressed='true'][data-value='skip'] {
 button[aria-pressed='true'][data-value='later'] {
   background: var(--color-level-later);
   color: var(--color-text);
+}
+
+@media (max-width: 40rem) {
+  /* 章が並ぶと枠だらけになるので、選んだものだけを目立たせる */
+  button[aria-pressed='false'] {
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
 }
 </style>

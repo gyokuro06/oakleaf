@@ -1,6 +1,8 @@
 :root {
   --font-body: 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif;
 
+  /* iOSは、これより小さい入力欄に触れると画面を拡大する */
+  --text-input: 1rem;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -53,4 +55,24 @@
   /* 問いの進み具合（ヘッダー上） */
   --color-progress-on: oklch(81% 0.092 156);
   --color-progress-off: oklch(46.2% 0.055 158.5);
+}
+
+/* 狭い画面では、一度に見渡せる量を優先して全体を一回り小さくする */
+@media (max-width: 40rem) {
+  :root {
+    --text-xs: 0.625rem;
+    --text-sm: 0.75rem;
+    --text-md: 0.875rem;
+    --text-lg: 0.9375rem;
+    --text-xl: 1.0625rem;
+    --text-2xl: 1.125rem;
+
+    --space-3: 0.625rem;
+    --space-4: 0.75rem;
+    --space-5: 0.875rem;
+    --space-6: 1rem;
+    --space-8: 1.5rem;
+
+    --size-tap: 2.25rem;
+  }
 }

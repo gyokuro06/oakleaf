@@ -28,7 +28,7 @@ textarea {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  font-size: var(--text-md);
+  font-size: var(--text-input);
   font-weight: 400;
   resize: vertical;
 }

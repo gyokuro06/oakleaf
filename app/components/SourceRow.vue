@@ -138,4 +138,13 @@ li span {
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
 }
+
+@media (max-width: 40rem) {
+  .no {
+    float: left;
+    margin-right: var(--space-2);
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+}
 </style>

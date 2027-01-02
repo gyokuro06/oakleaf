@@ -118,4 +118,10 @@ dd {
     display: none;
   }
 }
+
+@media (max-width: 40rem) {
+  .body .cover {
+    width: 6rem;
+  }
+}
 </style>

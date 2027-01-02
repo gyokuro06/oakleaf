@@ -143,4 +143,14 @@ h1 {
     display: none;
   }
 }
+
+@media (max-width: 40rem) {
+  .bars span {
+    height: 0.375rem;
+  }
+
+  .edit {
+    min-height: 1.75rem;
+  }
+}
 </style>

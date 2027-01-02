@@ -25,7 +25,7 @@ async function apply(level: Level) {
   <div v-if="targets.length > 1" class="bulk">
     <p>
       <b>{{ undecided.length ? '未定' : '後で判断' }}の{{ targets.length }}章をまとめて決める</b>
-      <span v-if="undecided.length">気になる章だけ先に選ぶと、残りはここで一度に済みます。</span>
+      <span v-if="undecided.length">気になる章を選んだら、残りは一度に決められます。</span>
     </p>
     <div class="actions">
       <AppButton v-for="l in options" :key="l" @click="apply(l)">{{ LEVEL_LABELS[l] }}</AppButton>
@@ -63,5 +63,13 @@ span {
 
 .actions > * {
   flex: 1 1 7.5rem;
+}
+
+@media (max-width: 40rem) {
+  .actions > .button {
+    flex: 1 1 3.5rem;
+    padding-inline: 0;
+    font-size: var(--text-sm);
+  }
 }
 </style>

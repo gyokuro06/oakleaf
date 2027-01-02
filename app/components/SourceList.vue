@@ -98,4 +98,10 @@ svg {
   width: 0.75rem;
   fill: currentColor;
 }
+
+@media (max-width: 40rem) {
+  .handle {
+    height: 3.5rem;
+  }
+}
 </style>
