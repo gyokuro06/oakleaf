@@ -29,6 +29,7 @@ export interface Note {
   text: string
   /** ページや位置。媒体で形が違うので自由記述 */
   locator: string
+  sourceId: number
   sourceTitle: string
   heading: string
 }

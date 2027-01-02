@@ -146,7 +146,7 @@ export function createStore(path: string) {
 
       const notes = db
         .prepare(
-          `SELECT n.id, n.question_id, n.text, n.locator, s.heading, src.title
+          `SELECT n.id, n.question_id, n.text, n.locator, s.heading, s.source_id, src.title
            FROM notes n
            JOIN questions q ON q.id = n.question_id
            JOIN sections s ON s.id = n.section_id
@@ -160,6 +160,7 @@ export function createStore(path: string) {
           id: Number(n.id),
           text: String(n.text),
           locator: String(n.locator),
+          sourceId: Number(n.source_id),
           sourceTitle: String(n.title),
           heading: String(n.heading),
         })

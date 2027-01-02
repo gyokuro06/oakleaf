@@ -14,19 +14,26 @@ function useStore(): Store {
   return store
 }
 
-/** 処理のあと、いつも最新の全体を返す。1人用でデータが小さいので差分は返さない */
-export function defineMapHandler(work: (store: Store, event: H3Event) => unknown) {
+/** 入力の誤りを、画面に出せる形のエラーに変える */
+export function defineInputHandler<T>(work: (event: H3Event) => T | Promise<T>) {
   return defineEventHandler(async (event) => {
     try {
-      const store = useStore()
-      const result = await work(store, event)
-      return { map: store.getMap(), id: typeof result === 'number' ? result : null }
+      return await work(event)
     } catch (error) {
       if (error instanceof InputError) {
         throw createError({ statusCode: 400, data: { message: error.message } })
       }
       throw error
     }
+  })
+}
+
+/** 処理のあと、いつも最新の全体を返す。1人用でデータが小さいので差分は返さない */
+export function defineMapHandler(work: (store: Store, event: H3Event) => unknown) {
+  return defineInputHandler(async (event) => {
+    const store = useStore()
+    const result = await work(store, event)
+    return { map: store.getMap(), id: typeof result === 'number' ? result : null }
   })
 }
 

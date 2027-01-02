@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource/zen-kaku-gothic-new": "^6.0.1",
+    "node-html-parser": "^9.1.0",
     "nuxt": "4.7.1",
     "vue": "^3.5.49",
     "vue-router": "^5.7.7"

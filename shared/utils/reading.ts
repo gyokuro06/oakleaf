@@ -39,3 +39,8 @@ export function isFinished(source: Source): boolean {
 export function finishedAt(source: Source): string {
   return source.sections.reduce((latest, s) => (s.readAt && s.readAt > latest ? s.readAt : latest), '')
 }
+
+/** この本から残した一言の数 */
+export function noteCount(map: ReadingMap, source: Source): number {
+  return map.questions.flatMap((q) => q.notes).filter((n) => n.sourceId === source.id).length
+}
