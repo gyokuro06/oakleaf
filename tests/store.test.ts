@@ -6,7 +6,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, afterEach, test } from 'node:test'
 import { MIGRATIONS } from '../server/utils/schema.ts'
 import { createStore, InputError, type Store } from '../server/utils/store.ts'
-import { findNext, isFinished, plannedFor } from '../shared/utils/reading.ts'
+import { asSource, splitLinks } from '../shared/utils/links.ts'
+import { entriesOf, findNext, isFinished, plannedFor } from '../shared/utils/reading.ts'
 
 let store: Store
 beforeEach(() => {
@@ -126,7 +127,7 @@ test('最初の版のデータベースは、写しを残して中身ごと移�
     const migrated = createStore(path)
     const result = migrated.getMap()!
     assert.deepEqual(result.sources[0]!.sections[0], {
-      id: 1, heading: '1章', level: 'focus', link: { role: 'question', questionId: 1 }, readAt: 't',
+      id: 1, heading: '1章', level: 'focus', link: { role: 'question', questionId: 1 }, readAt: 't', entries: [],
     })
     assert.equal(result.questions[0]!.notes[0]!.text, '一言')
     migrated.close()
@@ -215,4 +216,48 @@ test('開き直してもデータが残る', () => {
   } finally {
     rmSync(dir, { recursive: true })
   }
+})
+
+test('章に書き留めたものは種類ごとに集まり、直す・完了・削除ができる', () => {
+  store.setPurpose('目的')
+  book('A')
+  const source = book('B')
+  const [a, b] = map().sources.map((s) => s.sections[0]!.id)
+  store.addEntry(b!, 'todo', 'Bのやること')
+  store.addEntry(a!, 'todo', ' Aのやること ')
+  store.addEntry(a!, 'memo', '1行目\n2行目')
+  const todos = () => entriesOf(map(), 'todo').map((e) => e.entry)
+  assert.deepEqual(todos().map((e) => e.text), ['Aのやること', 'Bのやること'])
+  assert.equal(entriesOf(map(), 'memo')[0]!.entry.text, '1行目\n2行目')
+
+  const { id } = todos()[0]!
+  store.changeEntry(id, { done: true })
+  store.changeEntry(id, { text: '直した' })
+  assert.deepEqual(todos()[0], { id, kind: 'todo', text: '直した', done: true })
+  const before = map()
+  store.changeEntry(id, { removed: true })
+  assert.equal(todos().length, 1)
+  store.changeEntry(id, { removed: false })
+  assert.deepEqual(map(), before)
+
+  store.setRemoved(source, true)
+  assert.equal(todos().length, 1)
+  assert.throws(() => store.addEntry(b!, 'todo', '隠れた本'), InputError)
+  assert.throws(() => store.addEntry(a!, 'todo', ' '), InputError)
+  assert.throws(() => store.addEntry(a!, 'other', 'x'), InputError)
+  assert.throws(() => store.changeEntry(id, { text: '' }), InputError)
+})
+
+test('書き留めた文からURLを見分け、題名と分けられる', () => {
+  const urls = (text: string) => splitLinks(text).filter((p) => p.url).map((p) => p.text)
+  assert.deepEqual(urls('資料（https://example.com/a?b=1#c）と https://example.org/x. を読む'), [
+    'https://example.com/a?b=1#c',
+    'https://example.org/x',
+  ])
+  assert.deepEqual(urls('javascript:alert(1)'), [])
+  assert.equal(splitLinks('前 https://example.com 後').map((p) => p.text).join(''), '前 https://example.com 後')
+  assert.deepEqual(asSource('SQL入門\nhttps://example.com/b\n2章で紹介'), {
+    title: 'SQL入門', url: 'https://example.com/b',
+  })
+  assert.deepEqual(asSource('『SQLアンチパターン』'), { title: '『SQLアンチパターン』', url: '' })
 })

@@ -1,4 +1,4 @@
-import type { ReadingMap, Section, Source } from '../types/reading'
+import type { Entry, EntryKind, ReadingMap, Section, Source } from '../types/reading'
 
 /** 次に読む箇所。読書順で最初の、未読の重点か流す章 */
 export function findNext(map: ReadingMap): { source: Source; section: Section } | null {
@@ -43,4 +43,16 @@ export function finishedAt(source: Source): string {
 /** この本から残した一言の数 */
 export function noteCount(map: ReadingMap, source: Source): number {
   return map.questions.flatMap((q) => q.notes).filter((n) => n.sourceId === source.id).length
+}
+
+/** 全部の本から、ある種類の書き留めを読書順に集める */
+export function entriesOf(
+  map: ReadingMap,
+  kind: EntryKind,
+): { source: Source; section: Section; entry: Entry }[] {
+  return map.sources.flatMap((source) =>
+    source.sections.flatMap((section) =>
+      section.entries.filter((e) => e.kind === kind).map((entry) => ({ source, section, entry })),
+    ),
+  )
 }

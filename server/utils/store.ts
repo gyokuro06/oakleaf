@@ -1,10 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
 import type {
+  EntryChange,
+  EntryKind,
   Level,
   Link,
   NewSource,
   ReadingMap,
   ReadingRecord,
+  Section,
   SourceKind,
 } from '../../shared/types/reading'
 import { MIGRATIONS } from './schema.ts'
@@ -13,6 +16,7 @@ import { MIGRATIONS } from './schema.ts'
 export class InputError extends Error {}
 
 const KINDS: SourceKind[] = ['物理本', 'Kindle', 'PDF', '記事']
+const ENTRY_KINDS: EntryKind[] = ['memo', 'todo', 'material']
 const LEVELS: Level[] = ['focus', 'skim', 'skip', 'later']
 
 function required(value: unknown, message: string): string {
@@ -192,16 +196,35 @@ export function createStore(path: string) {
            ORDER BY s.source_id, s.position`,
         )
         .all(purpose.id)
+      const sectionById = new Map<number, Section>()
       for (const s of sections) {
         let link: Link | null = null
         if (s.role === 'base') link = { role: 'base' }
         if (s.role === 'question') link = { role: 'question', questionId: Number(s.question_id) }
-        sourceById.get(Number(s.source_id))?.sections.push({
+        const section: Section = {
           id: Number(s.id),
           heading: String(s.heading),
           level: (s.level ?? null) as Level | null,
           link,
           readAt: s.read_at == null ? null : String(s.read_at),
+          entries: [],
+        }
+        sectionById.set(section.id, section)
+        sourceById.get(Number(s.source_id))?.sections.push(section)
+      }
+
+      const entries = db
+        .prepare(
+          `SELECT id, section_id, kind, text, done_at FROM entries
+           WHERE purpose_id = ? AND removed_at IS NULL ORDER BY id`,
+        )
+        .all(purpose.id)
+      for (const e of entries) {
+        sectionById.get(Number(e.section_id))?.entries.push({
+          id: Number(e.id),
+          kind: e.kind as EntryKind,
+          text: String(e.text),
+          done: e.done_at !== null,
         })
       }
 
@@ -349,6 +372,34 @@ export function createStore(path: string) {
         if (newQuestion) insertQuestion(purpose, newQuestion)
         markRead(purpose, sectionId, now())
       })
+    },
+
+    addEntry(sectionId: number, kind: unknown, text: unknown) {
+      const purpose = purposeId()
+      assertSection(purpose, sectionId)
+      if (!ENTRY_KINDS.includes(kind as EntryKind)) throw new InputError('種類を選んでください。')
+      db.prepare(
+        'INSERT INTO entries (purpose_id, section_id, kind, text, created_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(purpose, sectionId, kind as EntryKind, required(text, '書き留める内容を入れてください。'), now())
+    },
+
+    /** 渡された項目だけ変える。削除は隠すだけなので、いつでも戻せる */
+    changeEntry(entryId: number, change: EntryChange) {
+      const purpose = purposeId()
+      const row = db
+        .prepare('SELECT text, done_at, removed_at FROM entries WHERE id = ? AND purpose_id = ?')
+        .get(entryId, purpose)
+      if (!row) throw new InputError('その書き留めは見つかりません。')
+      const stamp = (flag: unknown, current: unknown) =>
+        typeof flag === 'boolean' ? (flag ? now() : null) : (current as string | null)
+      const text =
+        change.text === undefined ? String(row.text) : required(change.text, '書き留める内容を入れてください。')
+      db.prepare('UPDATE entries SET text = ?, done_at = ?, removed_at = ? WHERE id = ?').run(
+        text,
+        stamp(change.done, row.done_at),
+        stamp(change.removed, row.removed_at),
+        entryId,
+      )
     },
 
     addQuestion(text: unknown) {

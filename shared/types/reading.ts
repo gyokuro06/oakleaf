@@ -5,6 +5,23 @@ export type SourceKind = '物理本' | 'Kindle' | 'PDF' | '記事'
 /** 重点箇所を何のために読むか。土台は「問いを出せるようになる」ための箇所 */
 export type Link = { role: 'base' } | { role: 'question'; questionId: number }
 
+/** メモ、やること、後で読む資料 */
+export type EntryKind = 'memo' | 'todo' | 'material'
+
+/** 読みながら章に書き留めたもの。URLは本文にそのまま含める */
+export interface Entry {
+  id: number
+  kind: EntryKind
+  text: string
+  done: boolean
+}
+
+export interface EntryChange {
+  text?: unknown
+  done?: unknown
+  removed?: unknown
+}
+
 export interface Section {
   id: number
   heading: string
@@ -12,6 +29,8 @@ export interface Section {
   level: Level | null
   link: Link | null
   readAt: string | null
+  /** 書いた順 */
+  entries: Entry[]
 }
 
 export interface Source {

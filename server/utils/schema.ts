@@ -79,4 +79,17 @@ INSERT INTO readings_new SELECT purpose_id, section_id, level, role, question_id
 DROP TABLE readings;
 ALTER TABLE readings_new RENAME TO readings;
 `,
+  // 3: 章ごとのメモ、ToDo、後で読むもの
+  `
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY,
+  purpose_id INTEGER NOT NULL REFERENCES purposes(id),
+  section_id INTEGER NOT NULL REFERENCES sections(id),
+  kind TEXT NOT NULL CHECK (kind IN ('memo', 'todo', 'material')),
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  done_at TEXT,
+  removed_at TEXT
+) STRICT;
+`,
 ]
