@@ -38,6 +38,7 @@
   --color-primary: oklch(42% 0.082 156.3);
   --color-accent: oklch(54% 0.161 41);
   --color-accent-text: oklch(49.7% 0.148 41.1);
+  --color-danger: oklch(50% 0.19 27);
   --color-backdrop: oklch(24.6% 0.03 157.5 / 55%);
   --color-current: oklch(61.4% 0.181 41.7);
 

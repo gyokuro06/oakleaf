@@ -3,7 +3,7 @@ import { NuxtLink } from '#components'
 
 /** toを渡すとリンク、渡さなければボタンになる */
 const { variant = 'outline', to } = defineProps<{
-  variant?: 'primary' | 'accent' | 'outline' | 'text'
+  variant?: 'primary' | 'accent' | 'outline' | 'text' | 'danger' | 'danger-fill'
   to?: string
 }>()
 </script>
@@ -19,6 +19,7 @@ const { variant = 'outline', to } = defineProps<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4em;
   min-height: var(--size-tap);
   padding: var(--space-2) 1.25em;
   border: 1px solid transparent;
@@ -47,6 +48,17 @@ const { variant = 'outline', to } = defineProps<{
   padding-inline: 0;
   background: transparent;
   color: var(--color-primary);
+}
+
+.danger {
+  padding-inline: 0.5em;
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.danger-fill {
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
 }
 
 .button:disabled {
