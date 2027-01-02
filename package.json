@@ -1,0 +1,29 @@
+{
+  "name": "oakleaf",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@10.6.1",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test": "node --test 'tests/*.test.ts'"
+  },
+  "dependencies": {
+    "@fontsource/zen-kaku-gothic-new": "^6.0.1",
+    "nuxt": "4.7.1",
+    "vue": "^3.5.49",
+    "vue-router": "^5.7.7"
+  },
+  "devDependencies": {
+    "@types/node": "24",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.5"
+  }
+}

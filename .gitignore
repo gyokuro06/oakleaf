@@ -1,0 +1,19 @@
+# 依存と生成物
+node_modules/
+.nuxt/
+.output/
+.data/
+dist/
+*.log
+.DS_Store
+
+# 公開リポジトリに入れないもの: 読書データ、目次の写真、秘密の値
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+/photos/
+.env
+.env.*
+!.env.example
