@@ -12,7 +12,7 @@ const level = computed<Level | null>({
 })
 const readable = computed(() => section.readAt || section.level === 'focus' || section.level === 'skim')
 const details = computed(() =>
-  [map.value && section.level === 'focus' && linkLabel(map.value, section), entrySummary(section)]
+  [map.value && section.level === 'focus' && linkLabel(map.value, section), entrySummary(section.entries)]
     .filter(Boolean)
     .join('　'),
 )

@@ -56,3 +56,17 @@ export function entriesOf(
     ),
   )
 }
+
+/** 目的の全体から、1冊に関わる問い・答え・書き留めだけを取り出す */
+export function narrowTo(map: ReadingMap, source: Source): ReadingMap {
+  const linked = new Set(
+    source.sections.map((s) => s.level === 'focus' && s.link?.role === 'question' && s.link.questionId),
+  )
+  return {
+    ...map,
+    sources: [source],
+    questions: map.questions
+      .map((q) => ({ ...q, notes: q.notes.filter((n) => n.sourceId === source.id) }))
+      .filter((q) => q.notes.length || linked.has(q.id)),
+  }
+}

@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import type { Question } from '#shared/types/reading'
+import type { Question, ReadingMap } from '#shared/types/reading'
 
-/** 1つの問いに、本をまたいで集まった答えとこれから読む箇所 */
-const { question } = defineProps<{ question: Question }>()
-const { map, send } = useReadingMap()
+/** 1つの問いに、渡された範囲の本から集まった答えとこれから読む箇所 */
+const { question, map } = defineProps<{
+  question: Question
+  map: ReadingMap
+  /** どの本かも出す */
+  withSource?: boolean
+}>()
+const { send } = useReadingMap()
 
-const planned = computed(() => (map.value ? plannedFor(map.value, question.id) : []))
+const planned = computed(() => plannedFor(map, question.id))
 const toggle = () => send(`/api/questions/${question.id}`, 'PATCH', { answerable: !question.answerable })
 </script>
 
@@ -20,10 +25,10 @@ const toggle = () => send(`/api/questions/${question.id}`, 'PATCH', { answerable
     <div class="knowledge">
       <div v-for="note in question.notes" :key="note.id">
         <p class="note">{{ note.text }}</p>
-        <p class="ref">{{ note.sourceTitle }}「{{ note.heading }}」{{ note.locator }}</p>
+        <p class="ref">{{ withSource ? note.sourceTitle : '' }}「{{ note.heading }}」{{ note.locator }}</p>
       </div>
       <p v-if="planned.length" class="planned">
-        これから読む: {{ planned.map((p) => `${p.source.title}「${p.section.heading}」`).join('、') }}
+        これから読む: {{ planned.map((p) => `${withSource ? p.source.title : ''}「${p.section.heading}」`).join('、') }}
       </p>
       <p v-else-if="!question.notes.length" class="planned">読む箇所がまだありません</p>
     </div>

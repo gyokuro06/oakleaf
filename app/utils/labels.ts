@@ -1,4 +1,4 @@
-import type { EntryKind, Level, ReadingMap, Section } from '#shared/types/reading'
+import type { Entry, EntryKind, Level, ReadingMap, Section } from '#shared/types/reading'
 
 export const LEVELS: Level[] = ['focus', 'skim', 'skip', 'later']
 
@@ -18,8 +18,8 @@ export const ENTRY_LABELS: Record<EntryKind, string> = {
   material: '後で読む',
 }
 
-/** 章に残っている書き留めの数。済んだものは数えない */
-export function entrySummary({ entries }: Section): string {
+/** 残っている書き留めの数。済んだものは数えない */
+export function entrySummary(entries: Entry[]): string {
   return ENTRY_KINDS.map((kind) => {
     const count = entries.filter((e) => e.kind === kind && !e.done).length
     return count && `${ENTRY_LABELS[kind]}${count}`

@@ -7,7 +7,7 @@ import { beforeEach, afterEach, test } from 'node:test'
 import { MIGRATIONS } from '../server/utils/schema.ts'
 import { createStore, InputError, type Store } from '../server/utils/store.ts'
 import { asSource, splitLinks } from '../shared/utils/links.ts'
-import { entriesOf, findNext, isFinished, plannedFor } from '../shared/utils/reading.ts'
+import { entriesOf, findNext, isFinished, narrowTo, plannedFor } from '../shared/utils/reading.ts'
 
 let store: Store
 beforeEach(() => {
@@ -260,4 +260,26 @@ test('書き留めた文からURLを見分け、題名と分けられる', () =>
     title: 'SQL入門', url: 'https://example.com/b',
   })
   assert.deepEqual(asSource('『SQLアンチパターン』'), { title: '『SQLアンチパターン』', url: '' })
+})
+
+test('1冊に絞ると、その本の問い・答え・書き留めだけになる', () => {
+  store.setPurpose('目的')
+  book('A')
+  book('B')
+  for (const text of ['両方で読む', 'Bだけ', 'まだ本がない']) store.addQuestion(text)
+  const [both, onlyB] = map().questions.map((q) => q.id)
+  const [a, b] = map().sources.map((s) => s.sections.map((c) => c.id))
+  store.setLevels([a![0]!, b![0]!, b![1]!], 'focus')
+  store.setLink(a![0]!, { role: 'question', questionId: both! })
+  store.setLink(b![0]!, { role: 'question', questionId: both! })
+  store.setLink(b![1]!, { role: 'question', questionId: onlyB! })
+  store.recordReading(b![0]!, { text: 'Bの答え' })
+  store.addEntry(b![0]!, 'memo', 'Bのメモ')
+
+  const [inA, inB] = map().sources.map((s) => narrowTo(map(), s))
+  assert.deepEqual(inA!.questions.map((q) => [q.text, q.notes.length]), [['両方で読む', 0]])
+  assert.deepEqual(inB!.questions.map((q) => [q.text, q.notes.length]), [['両方で読む', 1], ['Bだけ', 0]])
+  assert.deepEqual(plannedFor(inA!, both!).map((p) => p.source.title), ['A'])
+  assert.equal(entriesOf(inA!, 'memo').length, 0)
+  assert.equal(entriesOf(inB!, 'memo').length, 1)
 })

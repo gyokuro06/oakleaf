@@ -13,7 +13,7 @@ async function add() {
     <p v-if="!map.questions.length" class="empty">
       まだ思いつかなければ、土台の章を読んでからで大丈夫です。
     </p>
-    <QuestionRow v-for="q in map.questions" :key="q.id" :question="q" />
+    <QuestionRow v-for="q in map.questions" :key="q.id" :question="q" :map="map" with-source />
     <form class="form" @submit.prevent="add">
       <TextField v-model="text" label="問いを追加" placeholder="読んでいて気になったこと" />
       <AppButton variant="primary" type="submit">追加</AppButton>

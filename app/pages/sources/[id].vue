@@ -2,7 +2,17 @@
 const { map } = useReadingMap()
 const route = useRoute()
 const source = computed(() => map.value?.sources.find((s) => s.id === Number(route.params.id)))
-const entryCount = computed(() => source.value?.sections.flatMap((s) => s.entries).length ?? 0)
+// この本だけに絞った地図。目的全体と同じ部品で見せる
+const own = computed(() => map.value && source.value && narrowTo(map.value, source.value))
+const entries = computed(() => source.value?.sections.flatMap((s) => s.entries) ?? [])
+const notesSummary = computed(
+  () => entrySummary(entries.value) || (entries.value.length ? 'すべて済み' : 'まだありません'),
+)
+const questionsSummary = computed(() => {
+  const questions = own.value?.questions ?? []
+  if (!questions.length) return 'まだありません'
+  return `${questions.length}件のうち${questions.filter((q) => q.answerable).length}件に答えられる`
+})
 </script>
 
 <template>
@@ -19,13 +29,19 @@ const entryCount = computed(() => source.value?.sections.flatMap((s) => s.entrie
             <template v-if="isFinished(source)">・読了</template>
             <a v-if="source.url" :href="source.url" target="_blank" rel="noreferrer">リンクを開く</a>
           </p>
-          <NuxtLink v-if="entryCount" :to="`/notes#book-${source.id}`" class="notes">
-            この本のメモやToDo {{ entryCount }}件
-          </NuxtLink>
           <CoverForm v-if="!source.thumbnail" :key="source.id" :source="source" />
         </div>
       </div>
       <LevelStrip :sections="source.sections" class="strip" />
+      <div v-if="own" class="folds">
+        <FoldSection id="questions" title="この本の問い" :summary="questionsSummary">
+          <QuestionRow v-for="q in own.questions" :key="q.id" :question="q" :map="own" />
+          <p v-if="!own.questions.length">章を重点にして問いを選ぶと、ここに並びます。</p>
+        </FoldSection>
+        <FoldSection id="notes" title="この本のメモ" :summary="notesSummary">
+          <NotesByKind :map="own" />
+        </FoldSection>
+      </div>
       <BulkLevels :sections="source.sections" />
       <ol>
         <SectionRow v-for="s in source.sections" :key="s.id" :section="s" />
@@ -60,9 +76,10 @@ h2 {
   color: var(--color-primary);
 }
 
-.notes {
-  color: var(--color-primary);
-  font-weight: 700;
+.folds {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
 }
 
 .strip {
