@@ -56,7 +56,12 @@ span {
 
 .actions {
   display: flex;
+  flex: 0 1 34rem;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.actions > * {
+  flex: 1 1 7.5rem;
 }
 </style>

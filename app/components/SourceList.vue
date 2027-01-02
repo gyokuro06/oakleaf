@@ -83,6 +83,13 @@ ol {
   touch-action: none;
 }
 
+@media (pointer: coarse) {
+  .handle {
+    width: var(--size-tap);
+    margin-left: calc(var(--space-3) * -1);
+  }
+}
+
 .dragging .handle {
   cursor: grabbing;
 }

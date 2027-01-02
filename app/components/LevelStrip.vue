@@ -79,6 +79,13 @@ const describe = (s: Section) => `${s.heading}（${LEVEL_LABELS[s.level ?? 'none
   outline-offset: 1px;
 }
 
+/* 指で押す端末では、押し間違えない幅にする */
+@media (pointer: coarse) {
+  .strip {
+    grid-template-columns: repeat(auto-fit, minmax(2.25rem, 1fr));
+  }
+}
+
 @media (hover: hover) {
   .cell:hover {
     filter: brightness(0.9);

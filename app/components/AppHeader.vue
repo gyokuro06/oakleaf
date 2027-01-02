@@ -8,7 +8,7 @@ const onQuestions = computed(() => route.path === '/questions')
 </script>
 
 <template>
-  <header class="header">
+  <header class="header" :class="{ sub: route.path !== '/' }">
     <div class="inner">
       <div class="row">
         <span class="brand">oakleaf</span>
@@ -18,7 +18,7 @@ const onQuestions = computed(() => route.path === '/questions')
         </nav>
       </div>
       <PurposeForm v-if="map && editing" @saved="editing = false" />
-      <div v-else-if="map" class="row">
+      <div v-else-if="map" class="row overview">
         <div class="purpose">
           <div class="caption">
             目的
@@ -131,5 +131,16 @@ h1 {
 
 .bars .on {
   background: var(--color-progress-on);
+}
+
+/* 狭い画面では、目的と進み具合は最初の画面だけに出し、本題をすぐ見せる */
+@media (max-width: 40rem) {
+  .header {
+    padding-block: var(--space-3);
+  }
+
+  .sub .overview {
+    display: none;
+  }
 }
 </style>

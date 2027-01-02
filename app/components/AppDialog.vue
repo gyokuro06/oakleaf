@@ -59,4 +59,16 @@ svg {
   color: var(--color-accent-text);
   font-weight: 700;
 }
+
+/* 狭い画面では、親指が届くよう下から出す */
+@media (max-width: 40rem) {
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin-bottom: 0;
+    padding-inline: var(--space-5);
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
 </style>

@@ -17,7 +17,7 @@ const { press } = useSectionActions()
         {{ section.level === 'skim' ? '流し読みで十分' : linkLabel(map, section) || '重点的に読む' }}
       </div>
     </div>
-    <AppButton variant="accent" @click="press(section)">読んだ</AppButton>
+    <AppButton variant="accent" class="done" @click="press(section)">読んだ</AppButton>
   </section>
 </template>
 
@@ -50,6 +50,12 @@ h2 {
 
 a {
   color: inherit;
+}
+
+.done {
+  /* 横に並べる幅がなければ、1段使って大きく出す */
+  flex: 1 0 clamp(6rem, (30rem - 100%) * 999, 100%);
+  max-width: max(8rem, (30rem - 100%) * 999);
 }
 
 .reason {
